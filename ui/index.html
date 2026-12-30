@@ -41,7 +41,9 @@ nav button.on{color:var(--ember);border-color:var(--ember);box-shadow:0 0 12px v
 #dial{flex-wrap:wrap;overflow:auto;max-height:150px}#dial[hidden]{display:none}#dial button{flex:0 0 auto;padding:7px 11px}#dial input{font-size:12px}
 .ico{padding:5px;margin-top:6px;line-height:0}.ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ico.on{color:var(--ember);border-color:var(--ember)}.ico.on svg path{filter:drop-shadow(0 0 4px var(--ember))}
-footer{display:flex;gap:12px;align-items:center}iframe{flex:1;min-width:0}
+footer{display:flex;gap:12px;align-items:center}#crop{flex:1;min-width:0;overflow:hidden}#crop:has(iframe[hidden]){display:none}
+/* trims the right-hand button column of the Mixcloud player */
+#crop iframe{width:calc(100% + 49px);max-width:none}
 #np{display:flex;flex-direction:column;gap:4px}#np:empty{display:none}#np .ico{margin:0}
 ::-webkit-scrollbar{width:12px;height:12px}::-webkit-scrollbar-track{background:#031426;border-left:1px solid #1d4b73}
 ::-webkit-scrollbar-thumb{background:#1d4b73;border:3px solid #031426;border-radius:6px}
@@ -52,7 +54,7 @@ footer{display:flex;gap:12px;align-items:center}iframe{flex:1;min-width:0}
 <button id="genres">Genres</button><button data-p="queue">Queue</button><button data-p="recent">Recently played</button><button data-me="favorites">Favourites</button><button data-me="listen-later">Listen Later</button><button data-me="following">Following</button><button data-me="cloudcasts">My Mixes</button></nav>
 <div id="dial" hidden></div>
 <main><h2 id="heading"></h2><p id="status" role="status"></p><div id="profile"></div><div id="list"></div><div id="more" style="height:1px"></div></main>
-<div id="toast" role="status" hidden></div><footer><iframe id="player" title="Mixcloud player" allow="autoplay; encrypted-media" hidden></iframe><div id="np"></div><span id="idle">Pick a show to start listening.</span></footer>
+<div id="toast" role="status" hidden></div><footer><div id="crop"><iframe scrolling="no" id="player" title="Mixcloud player" allow="autoplay; encrypted-media" hidden></iframe></div><div id="np"></div><span id="idle">Pick a show to start listening.</span></footer>
 <dialog id="setup"><h2>Connect your Mixcloud</h2>
 <ol><li>Open <a href="https://www.mixcloud.com/developers/" id="dev" style="color:var(--amber)">Mixcloud's developer page</a> and log in.</li>
 <li>Under “Personal access tokens”, choose “Create a token”.</li>
