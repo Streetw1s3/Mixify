@@ -1,0 +1,1 @@
+{"name":"mixify","version":"0.2.0","scripts":{"dev":"tauri dev","dist":"tauri build"},"devDependencies":{"@tauri-apps/cli":"^2"}}

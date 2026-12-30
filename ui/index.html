@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><title>Mixify</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600&display=swap">
+<style>
+:root{--walnut:#24170f;--wood:#3a2618;--amber:#ffb454;--cream:#f3e3c3;--dim:#b89b77;--ember:#c4552d}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;color:var(--cream);font:15px Figtree,sans-serif;
+  background:radial-gradient(ellipse at 50% -10%,#6b4220,var(--walnut) 60%)}
+header,nav{display:flex;gap:10px;align-items:center;padding:12px 24px;flex-wrap:wrap}
+h1,h2{font-family:'Young Serif',Georgia,serif;font-weight:400;margin:0}
+h1{color:var(--amber);text-shadow:0 0 18px #ffb45488;margin-right:auto}
+button,input{font:inherit;color:inherit;background:var(--wood);border:1px solid #6d4a2d;border-radius:20px;padding:7px 14px}
+button{cursor:pointer}button:hover{border-color:var(--amber)}:focus-visible{outline:2px solid var(--amber)}
+#dial{display:flex;overflow-x:auto;margin:0 24px;border-block:2px solid #6d4a2d;flex:none;
+  background:repeating-linear-gradient(90deg,#ffb45455 0 1px,transparent 1px 12px) bottom/100% 10px no-repeat,#1a100a}
+#dial button{flex:1;background:none;border:0;border-radius:0;padding:12px 16px 18px;color:var(--dim);white-space:nowrap}
+#dial button.on{color:var(--amber);text-shadow:0 0 10px var(--amber);box-shadow:inset 0 -14px 0 -12px var(--ember),inset 2px 0 var(--ember)}
+main{flex:1;overflow:auto;padding:18px 24px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:22px;margin-top:14px}
+article img{width:100%;aspect-ratio:1;border-radius:6px;cursor:pointer;box-shadow:0 8px 22px #0008}
+article p{margin:6px 0}small{color:var(--dim)}article button{font-size:12px;padding:3px 9px}
+footer{background:#1a100a;border-top:2px solid #6d4a2d;padding:8px 24px}
+iframe{width:100%;height:120px;border:0;display:block}
+dialog{background:var(--wood);color:var(--cream);border:1px solid var(--amber);border-radius:14px;max-width:460px}
+#token{width:100%;margin-bottom:10px}
+select{font:inherit;background:var(--walnut);color:var(--cream)}
+</style>
+<header><h1>Mixify</h1><form id="search"><input id="q" placeholder="Search shows" required></form><button id="gear">Settings</button><button id="account">Connect account</button></header>
+<nav><button data-p="/popular/hot/">Hot</button><button data-p="/new/">New</button>
+<button data-me="favorites">Favourites</button><button data-me="listen-later">Listen Later</button><button data-me="cloudcasts">My shows</button></nav>
+<div id="dial"></div>
+<main><h2 id="heading"></h2><p id="status" role="status"></p><div id="list"></div><div id="more" style="height:1px"></div></main>
+<footer><iframe id="player" title="Mixcloud player" allow="autoplay; encrypted-media" hidden></iframe><span id="idle">Pick a show to start listening.</span></footer>
+<dialog id="setup"><h2>Connect your Mixcloud</h2>
+<ol><li>Open <a href="https://www.mixcloud.com/developers/" id="dev" style="color:var(--amber)">Mixcloud's developer page</a> and log in.</li>
+<li>Under “Personal access tokens”, choose “Create a token”.</li>
+<li>Pick read and write, so favouriting works, and an expiry.</li>
+<li>Copy the token (it’s shown only once) and paste it below.</li></ol>
+<input id="token" type="password" placeholder="Paste your token"><p id="err" role="alert"></p>
+<button id="save">Connect</button> <button id="close">Not now</button></dialog>
+<dialog id="settings"><h2>Settings</h2>
+<p><label><input type="checkbox" data-s="discord"> Show what I’m listening to on Discord</label></p>
+<p><label><input type="checkbox" data-s="button"> Add a “Listen on Mixcloud” button to Discord</label></p>
+<p><label><input type="checkbox" data-s="tray"> Keep playing in the tray when I close the window</label></p>
+<p><label><input type="checkbox" data-s="autostart"> Start Mixify with Windows</label></p>
+<p><label><input type="checkbox" data-s="hidden"> Start hidden in the tray</label></p>
+<p><label><input type="checkbox" data-s="autoplay"> Play the next show automatically</label></p>
+<p><label>Open on <select data-s="home"><option value="/popular/hot/">Hot</option><option value="/new/">New</option><option value="/popular/">Popular</option></select></label></p>
+<form method="dialog"><button>Done</button></form></dialog>
+<script src="https://widget.mixcloud.com/media/js/widgetApi.js"></script><script src="app.js"></script>
