@@ -62,7 +62,9 @@ nav button.on{color:var(--ember);border-color:var(--ember);box-shadow:0 0 12px v
 <p><label><input type="checkbox" data-s="autostart"> Start Mixify with Windows</label></p>
 <p><label><input type="checkbox" data-s="hidden"> Start hidden in the tray</label></p>
 <p><label><input type="checkbox" data-s="autoplay"> Play the next show automatically</label></p>
-<p><span id="ver"></span> <button id="check">Check for updates</button> <button id="upd" hidden>Download and restart</button></p>
+<p>Current Version: <span id="ver"></span></p>
+<p><button id="check">Check for updates</button> <button id="upd" hidden>Download and restart</button></p>
+<p id="upstat" role="status"></p>
 <form method="dialog"><button>Done</button></form></dialog>
 <dialog id="info"><div id="body"></div><form method="dialog"><button>Close</button></form></dialog>
 <script src="https://widget.mixcloud.com/media/js/widgetApi.js"></script><script src="app.js"></script>

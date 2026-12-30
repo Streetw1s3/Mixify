@@ -110,10 +110,9 @@ async function play(i){
 }
 mix.onToggle(()=>widget&&widget.togglePlay());
 
-const genres=['ambient','bass','beats','chillout','classical','country','deep-house','disco','downtempo','drum-and-bass','dub','dubstep','edm',
-  'electro','electronica','folk','funk','garage','hardcore','hip-hop','house','indie','jazz','latin','metal','minimal','pop','progressive-house',
-  'psytrance','punk','rap','reggae','rnb','rock','soul','tech-house','techno','trance','trap','trip-hop','uk-garage','world',
-  'business','comedy','education','interview','news','politics','science','sport','technology'];
+const genres=['afrobeats','ambient','bass:bass & club music','blues','chillout','classical','country','dancehall','disco','drum-and-bass:drum and bass',
+  'dub','dubstep','edm','folk','funk','uk-garage:garage (ukg)','hardcore','hip-hop:hip hop','house','jazz','jungle','metal','pop','punk','rnb:r&b',
+  'reggae','reggaeton','rock','soul','techno','trance'];
 let genre='house',sort='popular';
 function openGenre(g){
   genre=g;
@@ -123,7 +122,7 @@ function openGenre(g){
 $('#dial').append(...['popular','latest'].map(v=>{const b=el('button',v,()=>{sort=v;
   document.querySelectorAll('.sort').forEach(x=>x.classList.toggle('on',x===b));openGenre(genre)});
   b.className='sort'+(v===sort?' on':'');return b}),
-  ...genres.map(g=>{const b=el('button',g.replaceAll('-',' '),()=>openGenre(g));b.dataset.g=g;return b}));
+  ...genres.map(x=>{const [g,label=x.split(':')[0]]=x.split(':');const b=el('button',label,()=>openGenre(g));b.dataset.g=g;return b}));
 const other=el('input');other.placeholder='Other genre…';other.setAttribute('aria-label','Other genre');
 other.onkeydown=e=>{const g=other.value.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-');if(e.key==='Enter'&&g)openGenre(g)};
 $('#dial').append(other);
@@ -181,9 +180,9 @@ async function profile(name){
   }catch(e){$('#status').textContent=String(e)}
 }
 call('version').then(v=>$('#ver').textContent=v);
-$('#check').onclick=async()=>{const t=$('#ver');t.textContent='Checking…';
-  try{const n=await call('check');t.textContent=n?`Build ${n} is available`:'You’re up to date';$('#upd').hidden=!n}catch(e){t.textContent=String(e)}};
-$('#upd').onclick=async()=>{$('#ver').textContent='Downloading…';try{await call('update')}catch(e){$('#ver').textContent=String(e)}};
+$('#check').onclick=async()=>{const t=$('#upstat');t.textContent='Checking…';
+  try{const n=await call('check');t.textContent=n?`Version ${n} is available`:'You’re up to date';$('#upd').hidden=!n}catch(e){t.textContent=String(e)}};
+$('#upd').onclick=async()=>{$('#upstat').textContent='Downloading…';try{await call('update')}catch(e){$('#upstat').textContent=String(e)}};
 
 function read(k){try{return JSON.parse(localStorage[k])||[]}catch{return []}}
 function setQueue(list){upNext=list;localStorage.queue=JSON.stringify(list)}

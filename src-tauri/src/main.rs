@@ -32,19 +32,21 @@ fn connect(token:String)->Result<Value,String>{
 }
 const REPO:Option<&str>=option_env!("GITHUB_REPOSITORY");
 fn build()->u64{option_env!("GITHUB_RUN_NUMBER").and_then(|n|n.parse().ok()).unwrap_or(0)}
+// Version counts up in tenths from 0.4.0: run 9 is 0.4.9, run 10 is 0.5.0
+fn name(n:u64)->String{format!("{}.{}.{}",n/100,n/10%10,n%10)}
 fn latest()->Result<(u64,String),String>{
     let repo=REPO.ok_or("Updates only work in GitHub builds")?;
     let v:Value=ureq::get(&format!("https://api.github.com/repos/{repo}/releases/latest")).set("User-Agent","Mixify")
         .call().map_err(|e|e.to_string())?.into_json().map_err(|e|e.to_string())?;
-    let n=v["tag_name"].as_str().and_then(|t|t.rsplit('.').next()?.parse().ok()).ok_or("No release found")?;
+    let n=v["tag_name"].as_str().and_then(|t|t.trim_start_matches('v').split('.').try_fold(0u64,|a,p|p.parse::<u64>().ok().map(|d|a*10+d))).ok_or("No release found")?;
     let url=v["assets"].as_array().and_then(|a|a.iter().find(|x|x["name"]=="mixify.exe"))
         .and_then(|x|x["browser_download_url"].as_str()).ok_or("The release has no mixify.exe")?;
     Ok((n,url.into()))
 }
 #[tauri::command]
-fn version()->String{format!("Build {}",build())}
+fn version()->String{name(40+build())}
 #[tauri::command(async)]
-fn check()->Result<Option<u64>,String>{let (n,_)=latest()?;Ok((n>build()).then_some(n))}
+fn check()->Result<Option<String>,String>{let (n,_)=latest()?;Ok((n>40+build()).then(||name(n)))}
 #[tauri::command(async)]
 fn update(app:AppHandle)->Result<(),String>{
     let (_,url)=latest()?;
