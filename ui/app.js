@@ -56,6 +56,8 @@ function toast(text){const t=$('#toast');t.textContent=text;t.hidden=false;clear
 const ICONS={info:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 7.5v.5',
   heart:'M12 20S4 15 4 9.5A4 4 0 0112 7a4 4 0 018 2.500C20 15 12 20 12 20z',
   later:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',next:'M5 5l9 7-9 7zM18 5v14',
+  follow:'M10 11a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-6 7-6s7 2 7 6M19 7v6M16 10h6',
+  link:'M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1',
   queue:'M4 6h12M4 12h12M4 18h7M18 15v6M15 18h6',remove:'M6 6l12 12M18 6L6 18'};
 function icon(name,label,fn){
   const b=el('button',null,fn);b.className='ico';b.title=label;b.setAttribute('aria-label',label);
@@ -91,6 +93,7 @@ async function presence(){
 async function play(i){
   if(starting)return;
   index=i;const key=queue[i].key;
+  playerButtons(queue[i]);
   setQueue(upNext.filter(x=>x.key!==key));
   localStorage.recent=JSON.stringify([queue[i],...read('recent').filter(x=>x.key!==key)].slice(0,100));$('#idle').hidden=true;
   if(widget){await widget.load(key,true);return}
@@ -197,3 +200,13 @@ function next(){
 }
 window.__TAURI__.event.listen('next',next);
 window.__TAURI__.event.listen('prev',()=>{if(index>0)play(index-1)});
+
+function playerButtons(s){
+  const follow=icon('follow','Follow '+s.user.name,async()=>{
+    if(!me)return $('#setup').showModal();
+    try{const r=await mix.api(`/${s.user.username}/follow/`,'POST');if(r.result?.success===false)throw r.result.message;
+      follow.classList.add('on');toast('Following '+s.user.name)}catch(e){toast('Mixcloud refused: '+e)}
+  });
+  const copy=icon('link','Copy link',async()=>{try{await navigator.clipboard.writeText(s.url);toast('Link copied')}catch{toast('Couldn’t copy the link')}});
+  $('#np').replaceChildren(action('Favourite','favorite',s),follow,copy);
+}
