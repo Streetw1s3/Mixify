@@ -28,20 +28,22 @@ select{font:inherit;background:var(--walnut);color:var(--cream)}
   background:radial-gradient(ellipse at 50% -10%,#1b2a3d,#07080a 60%)}
 h1,h2{font-family:Figtree,sans-serif;font-weight:600;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 14px #4db8ffaa}
 button,input{border-color:#3a414c;border-radius:6px;box-shadow:inset 0 1px #ffffff22}
-button:hover,#dial button.on{box-shadow:0 0 12px var(--ember);border-color:var(--ember)}
+button:hover{box-shadow:0 0 12px #6fd0ff;border-color:#6fd0ff}
+#dial button.on{box-shadow:0 0 12px var(--ember);border-color:var(--ember)}
 #dial,footer{background-color:#0b0d10;border-color:#3a414c}
 article img{box-shadow:0 0 0 1px #3a414c,0 0 18px #4db8ff33}
 nav button,#dial button{font:600 12px Consolas,monospace;text-transform:uppercase;letter-spacing:.1em}
 #dial{gap:8px;padding:8px;border:1px solid #3a414c;border-radius:8px;background:#031426}
 #dial button{border:1px solid #1d4b73;border-radius:4px;padding:9px 14px;color:#9fdcff}
 #dial button.on{color:var(--ember);border-color:var(--ember)}
+#toast{position:fixed;right:20px;bottom:160px;max-width:320px;padding:10px 16px;border:1px solid #6fd0ff;border-radius:6px;background:#031426;z-index:5}
 </style>
 <header><h1>Mixify</h1><form id="search"><input id="q" placeholder="Search shows" required></form><button id="gear">Settings</button><button id="account">Connect account</button></header>
 <nav><button data-p="/search/?type=cloudcast&q=mix">Home</button>
-<button data-me="favorites">Favourites</button><button data-me="listen-later">Listen Later</button><button data-me="cloudcasts">My shows</button></nav>
+<button data-me="favorites">Favourites</button><button data-me="listen-later">Listen Later</button><button data-me="following">Following</button><button data-me="cloudcasts">My shows</button></nav>
 <div id="dial"></div>
 <main><h2 id="heading"></h2><p id="status" role="status"></p><div id="profile"></div><div id="list"></div><div id="more" style="height:1px"></div></main>
-<footer><iframe id="player" title="Mixcloud player" allow="autoplay; encrypted-media" hidden></iframe><span id="idle">Pick a show to start listening.</span></footer>
+<div id="toast" role="status" hidden></div><footer><iframe id="player" title="Mixcloud player" allow="autoplay; encrypted-media" hidden></iframe><span id="idle">Pick a show to start listening.</span></footer>
 <dialog id="setup"><h2>Connect your Mixcloud</h2>
 <ol><li>Open <a href="https://www.mixcloud.com/developers/" id="dev" style="color:var(--amber)">Mixcloud's developer page</a> and log in.</li>
 <li>Under “Personal access tokens”, choose “Create a token”.</li>

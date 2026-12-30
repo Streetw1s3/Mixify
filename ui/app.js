@@ -18,12 +18,19 @@ async function more(){
   const f=feed;if(f.busy||f.done)return;
   f.busy=true;$('#status').textContent='Tuning in…';
   try{
-    let r=await mix.api(f.next||f.path+(f.path.includes('?')?'&':'?')+'limit=40&offset=0');
+    let r=f.path==='later'?{data:saved()}:await mix.api(f.next||f.path+(f.path.includes('?')?'&':'?')+'limit=40&offset=0');
     if(f!==feed)return;
     f.next=r.paging?.next?.replace('https://api.mixcloud.com','');f.done=!r.data.length||!f.next;
     const list=shows;
     for(const s of r.data){
-      if(!s.user||!s.pictures||seen.has(s.key))continue;
+      if(!s.pictures||seen.has(s.key))continue;
+      if(!s.user){
+        if(!s.username)continue;
+        seen.add(s.key);
+        const c=el('article'),pic=el('img',null,()=>profile(s.username));
+        pic.src=s.pictures.large;pic.alt='Open '+s.name;pic.tabIndex=0;pic.onkeydown=e=>{if(e.key==='Enter')pic.click()};
+        c.append(pic,link(s.name,()=>profile(s.username)));$('#list').append(c);continue;
+      }
       seen.add(s.key);const i=list.push(s)-1;
       const card=el('article'),img=el('img',null,()=>{queue=list;play(i)});
       img.src=s.pictures.large;img.alt='Play '+s.name;img.tabIndex=0;
@@ -32,19 +39,36 @@ async function more(){
         action('Favourite','favorite',s),' ',action('Listen later','listen-later',s));
       $('#list').append(card);
     }
-    $('#status').textContent=list.length||!f.done?'':'Nothing here yet. Try another station.';
+    $('#status').textContent=seen.size||!f.done?'':'Nothing here yet.';
     f.busy=false;watch.unobserve($('#more'));watch.observe($('#more'));
   }catch(e){f.busy=false;if(f===feed){$('#status').textContent=String(e)+' Scroll to try again.'}}
 }
 const watch=new IntersectionObserver(e=>{if(e[0].isIntersecting&&feed.path)more()},{root:$('main'),rootMargin:'400px'});
 watch.observe($('#more'));
 $('main').addEventListener('wheel',()=>{const m=$('main');if(m.scrollTop+m.clientHeight>m.scrollHeight-400)more()},{passive:true});
+const laterKey=()=>'later:'+me?.username;
+const saved=()=>{try{return JSON.parse(localStorage[laterKey()])}catch{return []}};
+function toast(text){const t=$('#toast');t.textContent=text;t.hidden=false;clearTimeout(t.timer);t.timer=setTimeout(()=>t.hidden=true,5000)}
 function action(label,verb,show){
-  const b=el('button',label,async()=>{
+  const later=verb==='listen-later';
+  let on=later&&!!me&&saved().some(x=>x.key===show.key);
+  const text=()=>on?'✓ Saved (remove)':label;
+  const btn=el('button',text(),async()=>{
     if(!me)return $('#setup').showModal();
-    try{await mix.api(show.key+verb+'/','POST');b.textContent='Added'}catch(e){$('#status').textContent=String(e)}
+    btn.disabled=true;btn.textContent='Working…';
+    try{
+      const r=await mix.api(show.key+verb+'/',on?'DELETE':'POST');
+      if(r.result?.success===false)throw r.result.message;
+      if(later){
+        const rest=saved().filter(x=>x.key!==show.key);on=!on;
+        localStorage[laterKey()]=JSON.stringify(on?[show,...rest]:rest);
+        toast(on?'Added to Listen Later':'Removed from Listen Later');
+        btn.textContent=text();
+      }else{btn.textContent='✓ Favourited';toast('Added to favourites')}
+    }catch(e){btn.textContent=text();toast('Mixcloud refused: '+e)}
+    btn.disabled=false;
   });
-  return b;
+  return btn;
 }
 
 async function presence(){
@@ -78,7 +102,7 @@ $('#dial').append(...genres.map(g=>{const b=el('button',g.replace('-',' & '),()=
   load(`/search/?type=cloudcast&q=${g}`,b.textContent)});return b}));
 document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>load(b.dataset.p,b.textContent));
 document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>
-  me?load(`/${me.username}/${b.dataset.me}/`,b.textContent):$('#setup').showModal());
+  me?load(b.dataset.me==='listen-later'?'later':`/${me.username}/${b.dataset.me}/`,b.textContent):$('#setup').showModal());
 $('#search').onsubmit=e=>{e.preventDefault();load('/search/?type=cloudcast&q='+encodeURIComponent($('#q').value),'Results')};
 
 function signedIn(user){me=user;$('#account').textContent=user?'Log out '+user.name:'Connect account'}
@@ -122,6 +146,7 @@ async function profile(name){
     const follow=el('button','Follow',async()=>{if(!me)return $('#setup').showModal();
       try{await mix.api(u.key+'follow/','POST');follow.textContent='Following'}catch(e){$('#status').textContent=String(e)}});
     const bio=el('p',u.biog);bio.className='pre';
+    if(u.following)follow.textContent='Following';
     $('#profile').replaceChildren(img,el('p',`${u.follower_count??0} followers · ${u.cloudcast_count??0} shows`),follow,bio);
   }catch(e){$('#status').textContent=String(e)}
 }

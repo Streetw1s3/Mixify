@@ -13,7 +13,8 @@ fn call(path:&str,method:&str,token:Option<String>)->Result<Value,String>{
     if !path.starts_with('/'){return Err("Blocked address".into())}
     let mut r=ureq::request(method,&format!("https://api.mixcloud.com{path}"));
     if let Some(t)=token{r=r.set("Authorization",&format!("Bearer {t}"))}
-    match r.call(){
+    let sent=if method=="POST"{r.send_bytes(&[])}else{r.call()};
+    match sent{
         Ok(x)=>x.into_json().map_err(|e|e.to_string()),
         Err(ureq::Error::Status(c,x))=>Err(x.into_json::<Value>().ok().and_then(|v|v["error"]["message"].as_str().map(String::from)).unwrap_or(format!("Mixcloud error {c}"))),
         Err(e)=>Err(e.to_string())
@@ -113,7 +114,7 @@ fn main(){
         let m=Menu::with_items(app,&[&MenuItem::with_id(app,"open","Open Mixify",true,None::<&str>)?,
             &MenuItem::with_id(app,"toggle","Play / pause",true,None::<&str>)?,
             &MenuItem::with_id(app,"quit","Quit",true,None::<&str>)?])?;
-        TrayIconBuilder::new().icon(app.default_window_icon().unwrap().clone()).menu(&m)
+        TrayIconBuilder::new().icon(tauri::include_image!("icons/tray.png")).menu(&m)
             .show_menu_on_left_click(false)
             .on_menu_event(|a,e|match e.id.as_ref(){"open"=>show(a),"toggle"=>{let _=a.emit("toggle",());},_=>a.exit(0)})
             .on_tray_icon_event(|t,e|{
