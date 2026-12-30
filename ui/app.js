@@ -1,9 +1,9 @@
 const call=window.__TAURI__.core.invoke;
 const mix={api:(path,method)=>call('api',{path,method}),connect:token=>call('connect',{token}),hasToken:()=>call('has_token'),
   logout:()=>call('logout'),presence:a=>call('presence',{id:cfg.discordId.trim(),a}),onToggle:f=>window.__TAURI__.event.listen('toggle',f)};
-let cfg={theme:'radio',discordId:'',discord:true,button:true,tray:true,autostart:false,hidden:false,autoplay:true,home:'/popular/hot/'};
+let cfg={discordId:'',discord:true,button:true,tray:true,autostart:false,hidden:false,autoplay:true};
 try{Object.assign(cfg,JSON.parse(localStorage.cfg))}catch{}
-const apply=()=>(document.body.dataset.theme=cfg.theme)&&call('options',{tray:cfg.tray,autostart:cfg.autostart,hidden:cfg.hidden});
+const apply=()=>call('options',{tray:cfg.tray,autostart:cfg.autostart,hidden:cfg.hidden});
 const $=s=>document.querySelector(s);
 let me=null,widget=null,shows=[],queue=[],index=0,starting=false;
 
@@ -18,9 +18,7 @@ async function more(){
   const f=feed;if(f.busy||f.done)return;
   f.busy=true;$('#status').textContent='Tuning in…';
   try{
-    const plain=f.path==='/new/'||f.path.startsWith('/popular/');
-    let r=await mix.api(f.next||(plain?f.path:f.path+(f.path.includes('?')?'&':'?')+'limit=40&offset=0'));
-    if(plain&&!f.next&&!r.data.length){r=await mix.api('/search/?type=cloudcast&q=mix&limit=40&offset=0');$('#heading').textContent='Mixcloud sent an empty list, so here are some mixes'}
+    let r=await mix.api(f.next||f.path+(f.path.includes('?')?'&':'?')+'limit=40&offset=0');
     if(f!==feed)return;
     f.next=r.paging?.next?.replace('https://api.mixcloud.com','');f.done=!r.data.length||!f.next;
     const list=shows;
@@ -63,11 +61,11 @@ async function play(i){
   frame.src='https://www.mixcloud.com/widget/iframe/?hide_cover=1&feed='+encodeURIComponent(key);
   const w=Mixcloud.PlayerWidget(frame);
   await w.ready;widget=w;starting=false;
-  w.events.play.on(()=>{document.body.classList.add('playing');presence()});
-  w.events.pause.on(()=>document.body.classList.remove('playing'));
-  w.events.ended.on(()=>document.body.classList.remove('playing'));
-  w.events.progress.on((p,d)=>{const s=queue[index];$('#t').textContent=clock(p);$('#r').textContent='-'+clock(d-p);
-    $('#now').textContent=s.name;$('#dj').textContent=s.user.name;$('#bar').value=d?p/d:0});
+  let last=-1,at=[0,0];
+  const tip=on=>{const s=queue[index];call('np',{v:{on,title:s.name,dj:s.user.name,pos:at[0],dur:at[1]}})};
+  w.events.play.on(()=>{presence();tip(true)});
+  w.events.pause.on(()=>tip(false));w.events.ended.on(()=>tip(false));
+  w.events.progress.on((p,d)=>{at=[p,d];if(Math.floor(p)!==last){last=Math.floor(p);tip(true)}});
   w.events.pause.on(()=>mix.presence(null));
   w.events.ended.on(()=>{mix.presence(null);if(cfg.autoplay&&index+1<queue.length)play(index+1)});
   w.play();
@@ -92,7 +90,7 @@ $('#save').onclick=async()=>{
 };
 (async()=>{
   apply();
-  load(cfg.home,$(`[data-p="${cfg.home}"]`)?.textContent||'Popular');
+  load('/search/?type=cloudcast&q=mix','Home');
   if(await mix.hasToken())try{signedIn(await mix.api('/me/'))}catch(e){$('#status').textContent='Reconnect your account: '+String(e)}
 })();
 $('#dev').onclick=e=>{e.preventDefault();call('open_setup')};
@@ -127,3 +125,7 @@ async function profile(name){
     $('#profile').replaceChildren(img,el('p',`${u.follower_count??0} followers · ${u.cloudcast_count??0} shows`),follow,bio);
   }catch(e){$('#status').textContent=String(e)}
 }
+call('version').then(v=>$('#ver').textContent=v);
+$('#check').onclick=async()=>{const t=$('#ver');t.textContent='Checking…';
+  try{const n=await call('check');t.textContent=n?`Build ${n} is available`:'You’re up to date';$('#upd').hidden=!n}catch(e){t.textContent=String(e)}};
+$('#upd').onclick=async()=>{$('#ver').textContent='Downloading…';try{await call('update')}catch(e){$('#ver').textContent=String(e)}};

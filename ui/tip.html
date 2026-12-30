@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><style>
+body{margin:0;height:100vh;box-sizing:border-box;display:flex;gap:12px;align-items:center;padding:8px 14px;overflow:hidden;border:2px solid #3a414c;
+font:12px Consolas,monospace;color:#9fdcff;text-shadow:0 0 8px #4db8ff;background:repeating-linear-gradient(#0000 0 2px,#0006 2px 3px),#031426}
+i{flex:none;width:38px;height:38px;border-radius:50%;border:3px solid #cfd8e3;background:conic-gradient(#4db8ff 0 40deg,#111 0)}
+.on i{animation:s 1.8s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
+div{flex:1;min-width:0}b,span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+progress{width:100%;height:5px;accent-color:#ff3b30}em{font:700 18px Consolas,monospace}</style>
+<i></i><div><b id="t">NO DISC</b><span id="d">Nothing playing</span><progress id="p" max="1" value="0"></progress></div><em id="c">0:00</em>
+<script>function u(v){document.body.className=v.on?'on':'';t.textContent=v.title;d.textContent=v.dj;p.value=v.dur?v.pos/v.dur:0;
+c.textContent=Math.floor(v.pos/60)+':'+String(Math.floor(v.pos%60)).padStart(2,'0')}</script>
