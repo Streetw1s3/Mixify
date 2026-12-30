@@ -12,6 +12,7 @@ function el(tag,text,onclick){const e=document.createElement(tag);if(text)e.text
 
 let feed={},seen=new Set();
 function load(path,heading){
+  document.querySelectorAll('nav .on').forEach(b=>b.classList.remove('on'));$('#dial').hidden=!path.startsWith('/discover/');
   feed={path,offset:0,busy:false,done:false};shows=[];seen=new Set();
   $('#heading').textContent=heading;$('#list').replaceChildren();$('#profile').replaceChildren();$('main').scrollTop=0;more();
 }
@@ -36,10 +37,10 @@ async function more(){
       const card=el('article'),img=el('img',null,()=>{queue=list;play(i)});
       img.src=s.pictures.large;img.alt='Play '+s.name;img.tabIndex=0;
       img.onkeydown=e=>{if(e.key==='Enter')img.click()};
-      card.append(img,el('p',s.name),link(s.user.name,()=>profile(s.user.username)),el('br'),el('button','Info',()=>info(s)),' ',
+      card.append(img,el('p',s.name),link(s.user.name,()=>profile(s.user.username)),el('br'),icon('info','Info',()=>info(s)),' ',
         action('Favourite','favorite',s),' ',action('Listen later','listen-later',s),' ',
-        ...(f.path==='queue'?[el('button','Remove from queue',()=>{setQueue(upNext.filter(x=>x.key!==s.key));card.remove()})]
-          :[el('button','Play next',()=>enqueue(s,true)),' ',el('button','Add to queue',()=>enqueue(s,false))]));
+        ...(f.path==='queue'?[icon('remove','Remove from queue',()=>{setQueue(upNext.filter(x=>x.key!==s.key));card.remove()})]
+          :[icon('next','Play next',()=>enqueue(s,true)),' ',icon('queue','Add to queue',()=>enqueue(s,false))]));
       $('#list').append(card);
     }
     $('#status').textContent=seen.size||!f.done?'':'Nothing here yet.';
@@ -52,26 +53,34 @@ $('main').addEventListener('wheel',()=>{const m=$('main');if(m.scrollTop+m.clien
 const laterKey=()=>'later:'+me?.username;
 const saved=()=>{try{return JSON.parse(localStorage[laterKey()])}catch{return []}};
 function toast(text){const t=$('#toast');t.textContent=text;t.hidden=false;clearTimeout(t.timer);t.timer=setTimeout(()=>t.hidden=true,5000)}
+const ICONS={info:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 7.5v.5',
+  heart:'M12 20S4 15 4 9.5A4 4 0 0112 7a4 4 0 018 2.500C20 15 12 20 12 20z',
+  later:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',next:'M5 5l9 7-9 7zM18 5v14',
+  queue:'M4 6h12M4 12h12M4 18h7M18 15v6M15 18h6',remove:'M6 6l12 12M18 6L6 18'};
+function icon(name,label,fn){
+  const b=el('button',null,fn);b.className='ico';b.title=label;b.setAttribute('aria-label',label);
+  b.innerHTML=`<svg viewBox="0 0 24 24"><path d="${ICONS[name]}"/></svg>`;return b;
+}
 function action(label,verb,show){
   const later=verb==='listen-later';
   let on=later&&!!me&&saved().some(x=>x.key===show.key);
-  const text=()=>on?'✓ Saved (remove)':label;
-  const btn=el('button',text(),async()=>{
+  const paint=()=>{btn.classList.toggle('on',on);btn.title=on?(later?'Remove from Listen Later':'Favourited'):label;btn.setAttribute('aria-label',btn.title)};
+  const btn=icon(later?'later':'heart',label,async()=>{
     if(!me)return $('#setup').showModal();
-    btn.disabled=true;btn.textContent='Working…';
+    btn.disabled=true;
     try{
-      const r=await mix.api(show.key+verb+'/',on?'DELETE':'POST');
+      const r=await mix.api(show.key+verb+'/',later&&on?'DELETE':'POST');
       if(r.result?.success===false)throw r.result.message;
       if(later){
         const rest=saved().filter(x=>x.key!==show.key);on=!on;
         localStorage[laterKey()]=JSON.stringify(on?[show,...rest]:rest);
         toast(on?'Added to Listen Later':'Removed from Listen Later');
-        btn.textContent=text();
-      }else{btn.textContent='✓ Favourited';toast('Added to favourites')}
-    }catch(e){btn.textContent=text();toast('Mixcloud refused: '+e)}
+      }else{on=true;toast('Added to favourites')}
+      paint();
+    }catch(e){toast('Mixcloud refused: '+e)}
     btn.disabled=false;
   });
-  return btn;
+  paint();return btn;
 }
 
 async function presence(){
@@ -101,10 +110,26 @@ async function play(i){
 }
 mix.onToggle(()=>widget&&widget.togglePlay());
 
-const genres=['house','techno','drum-bass','hip-hop','jazz','funk','soul','ambient','reggae','disco'];
-$('#dial').append(...genres.map(g=>{const b=el('button',g.replace('-',' & '),()=>{
-  document.querySelector('#dial .on')?.classList.remove('on');b.classList.add('on');
-  load(`/search/?type=cloudcast&q=${g}`,b.textContent)});return b}));
+const genres=['ambient','bass','beats','chillout','classical','country','deep-house','disco','downtempo','drum-and-bass','dub','dubstep','edm',
+  'electro','electronica','folk','funk','garage','hardcore','hip-hop','house','indie','jazz','latin','metal','minimal','pop','progressive-house',
+  'psytrance','punk','rap','reggae','rnb','rock','soul','tech-house','techno','trance','trap','trip-hop','uk-garage','world',
+  'business','comedy','education','interview','news','politics','science','sport','technology'];
+let genre='house',sort='popular';
+function openGenre(g){
+  genre=g;
+  document.querySelectorAll('#dial [data-g]').forEach(b=>b.classList.toggle('on',b.dataset.g===g));
+  load(`/discover/${g}/${sort}/`,g.replaceAll('-',' ')+' · '+sort);
+}
+$('#dial').append(...['popular','latest'].map(v=>{const b=el('button',v,()=>{sort=v;
+  document.querySelectorAll('.sort').forEach(x=>x.classList.toggle('on',x===b));openGenre(genre)});
+  b.className='sort'+(v===sort?' on':'');return b}),
+  ...genres.map(g=>{const b=el('button',g.replaceAll('-',' '),()=>openGenre(g));b.dataset.g=g;return b}));
+const other=el('input');other.placeholder='Other genre…';other.setAttribute('aria-label','Other genre');
+other.onkeydown=e=>{const g=other.value.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-');if(e.key==='Enter'&&g)openGenre(g)};
+$('#dial').append(other);
+$('#genres').onclick=()=>openGenre(genre);
+const mark=b=>{if(b&&!$('#setup').open)b.classList.add('on')};
+$('nav').addEventListener('click',e=>mark(e.target.closest('button')));
 document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>load(b.dataset.p,b.textContent));
 document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>
   me?load(b.dataset.me==='listen-later'?'later':`/${me.username}/${b.dataset.me}/`,b.textContent):$('#setup').showModal());
@@ -119,7 +144,7 @@ $('#save').onclick=async()=>{
 };
 (async()=>{
   apply();
-  load('/search/?type=cloudcast&q=mix','Home');
+  load('/search/?type=cloudcast&q=mix','Home');mark($('nav button'));
   if(await mix.hasToken())try{signedIn(await mix.api('/me/'))}catch(e){$('#status').textContent='Reconnect your account: '+String(e)}
 })();
 $('#dev').onclick=e=>{e.preventDefault();call('open_setup')};
