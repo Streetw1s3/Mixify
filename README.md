@@ -16,6 +16,6 @@ This started as wanting something to be able to show what mix I'm listening to o
 Any tokens will be stored on your PC and your PC only, Mixify is a local app and does not do any kind of tracking or logging. 
 
 <strong>Screenshots:</strong>
-<img width="1099" height="781" alt="image" src="https://github.com/user-attachments/assets/f1b296b9-0990-4434-a8ab-06af76e01cb5" />
+<img width="1098" height="784" alt="image" src="https://github.com/user-attachments/assets/67dcad4a-9fa3-4d69-a04b-e06d41239f15" />
 
 <img width="463" height="195" alt="image" src="https://github.com/user-attachments/assets/e5475f02-cc91-4511-a603-72ed699edd17" />
