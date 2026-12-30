@@ -5,6 +5,7 @@ let cfg={discordId:'',discord:true,button:true,tray:true,autostart:false,hidden:
 try{Object.assign(cfg,JSON.parse(localStorage.cfg))}catch{}
 const apply=()=>call('options',{tray:cfg.tray,autostart:cfg.autostart,hidden:cfg.hidden});
 const $=s=>document.querySelector(s);
+let upNext=(()=>{try{return JSON.parse(localStorage.queue)||[]}catch{return []}})();
 let me=null,widget=null,shows=[],queue=[],index=0,starting=false;
 
 function el(tag,text,onclick){const e=document.createElement(tag);if(text)e.textContent=text;if(onclick)e.onclick=onclick;return e}
@@ -16,9 +17,9 @@ function load(path,heading){
 }
 async function more(){
   const f=feed;if(f.busy||f.done)return;
-  f.busy=true;$('#status').textContent='Tuning in…';
+  f.busy=true;$('#status').textContent='Loading…';
   try{
-    let r=f.path==='later'?{data:saved()}:await mix.api(f.next||f.path+(f.path.includes('?')?'&':'?')+'limit=40&offset=0');
+    let r=f.path==='later'?{data:saved()}:f.path==='queue'?{data:upNext}:f.path==='recent'?{data:read('recent')}:await mix.api(f.next||f.path+(f.path.includes('?')?'&':'?')+'limit=40&offset=0');
     if(f!==feed)return;
     f.next=r.paging?.next?.replace('https://api.mixcloud.com','');f.done=!r.data.length||!f.next;
     const list=shows;
@@ -36,7 +37,9 @@ async function more(){
       img.src=s.pictures.large;img.alt='Play '+s.name;img.tabIndex=0;
       img.onkeydown=e=>{if(e.key==='Enter')img.click()};
       card.append(img,el('p',s.name),link(s.user.name,()=>profile(s.user.username)),el('br'),el('button','Info',()=>info(s)),' ',
-        action('Favourite','favorite',s),' ',action('Listen later','listen-later',s));
+        action('Favourite','favorite',s),' ',action('Listen later','listen-later',s),' ',
+        ...(f.path==='queue'?[el('button','Remove from queue',()=>{setQueue(upNext.filter(x=>x.key!==s.key));card.remove()})]
+          :[el('button','Play next',()=>enqueue(s,true)),' ',el('button','Add to queue',()=>enqueue(s,false))]));
       $('#list').append(card);
     }
     $('#status').textContent=seen.size||!f.done?'':'Nothing here yet.';
@@ -78,7 +81,9 @@ async function presence(){
 }
 async function play(i){
   if(starting)return;
-  index=i;const key=queue[i].key;$('#idle').hidden=true;
+  index=i;const key=queue[i].key;
+  setQueue(upNext.filter(x=>x.key!==key));
+  localStorage.recent=JSON.stringify([queue[i],...read('recent').filter(x=>x.key!==key)].slice(0,100));$('#idle').hidden=true;
   if(widget){await widget.load(key,true);return}
   starting=true;
   const frame=$('#player');frame.hidden=false;
@@ -91,7 +96,7 @@ async function play(i){
   w.events.pause.on(()=>tip(false));w.events.ended.on(()=>tip(false));
   w.events.progress.on((p,d)=>{at=[p,d];if(Math.floor(p)!==last){last=Math.floor(p);tip(true)}});
   w.events.pause.on(()=>mix.presence(null));
-  w.events.ended.on(()=>{mix.presence(null);if(cfg.autoplay&&index+1<queue.length)play(index+1)});
+  w.events.ended.on(()=>{mix.presence(null);if(cfg.autoplay||upNext.length)next()});
   w.play();
 }
 mix.onToggle(()=>widget&&widget.togglePlay());
@@ -154,3 +159,17 @@ call('version').then(v=>$('#ver').textContent=v);
 $('#check').onclick=async()=>{const t=$('#ver');t.textContent='Checking…';
   try{const n=await call('check');t.textContent=n?`Build ${n} is available`:'You’re up to date';$('#upd').hidden=!n}catch(e){t.textContent=String(e)}};
 $('#upd').onclick=async()=>{$('#ver').textContent='Downloading…';try{await call('update')}catch(e){$('#ver').textContent=String(e)}};
+
+function read(k){try{return JSON.parse(localStorage[k])||[]}catch{return []}}
+function setQueue(list){upNext=list;localStorage.queue=JSON.stringify(list)}
+function enqueue(s,first){
+  if(!queue.length){queue=[s];return play(0)}
+  const rest=upNext.filter(x=>x.key!==s.key);setQueue(first?[s,...rest]:[...rest,s]);
+  toast(first?'Playing next':'Added to queue');
+}
+function next(){
+  if(upNext.length){queue=[...queue.slice(0,index+1),upNext[0],...queue.slice(index+1)];play(index+1)}
+  else if(index+1<queue.length)play(index+1);
+}
+window.__TAURI__.event.listen('next',next);
+window.__TAURI__.event.listen('prev',()=>{if(index>0)play(index-1)});

@@ -40,7 +40,7 @@ nav button,#dial button{font:600 12px Consolas,monospace;text-transform:uppercas
 </style>
 <header><h1>Mixify</h1><form id="search"><input id="q" placeholder="Search shows" required></form><button id="gear">Settings</button><button id="account">Connect account</button></header>
 <nav><button data-p="/search/?type=cloudcast&q=mix">Home</button>
-<button data-me="favorites">Favourites</button><button data-me="listen-later">Listen Later</button><button data-me="following">Following</button><button data-me="cloudcasts">My shows</button></nav>
+<button data-p="queue">Queue</button><button data-p="recent">Recently played</button><button data-me="favorites">Favourites</button><button data-me="listen-later">Listen Later</button><button data-me="following">Following</button><button data-me="cloudcasts">My Mixes</button></nav>
 <div id="dial"></div>
 <main><h2 id="heading"></h2><p id="status" role="status"></p><div id="profile"></div><div id="list"></div><div id="more" style="height:1px"></div></main>
 <div id="toast" role="status" hidden></div><footer><iframe id="player" title="Mixcloud player" allow="autoplay; encrypted-media" hidden></iframe><span id="idle">Pick a show to start listening.</span></footer>

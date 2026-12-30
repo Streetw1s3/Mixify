@@ -113,10 +113,12 @@ fn main(){
         if !app.path().app_config_dir().map(|d|d.join("start-hidden").exists()).unwrap_or(false){show(app.handle())}
         let m=Menu::with_items(app,&[&MenuItem::with_id(app,"open","Open Mixify",true,None::<&str>)?,
             &MenuItem::with_id(app,"toggle","Play / pause",true,None::<&str>)?,
+            &MenuItem::with_id(app,"prev","Previous",true,None::<&str>)?,
+            &MenuItem::with_id(app,"next","Next",true,None::<&str>)?,
             &MenuItem::with_id(app,"quit","Quit",true,None::<&str>)?])?;
         TrayIconBuilder::new().icon(tauri::include_image!("icons/tray.png")).menu(&m)
             .show_menu_on_left_click(false)
-            .on_menu_event(|a,e|match e.id.as_ref(){"open"=>show(a),"toggle"=>{let _=a.emit("toggle",());},_=>a.exit(0)})
+            .on_menu_event(|a,e|match e.id.as_ref(){"open"=>show(a),id@("toggle"|"prev"|"next")=>{let _=a.emit(id,());},_=>a.exit(0)})
             .on_tray_icon_event(|t,e|{
                 let tip=t.app_handle().get_webview_window("tip");
                 match e{
