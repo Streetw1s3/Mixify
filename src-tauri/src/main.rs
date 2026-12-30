@@ -5,9 +5,7 @@ use std::sync::{Mutex,atomic::{AtomicBool,Ordering::SeqCst}};
 use tauri::{Manager,State,AppHandle,Emitter,menu::{Menu,MenuItem},tray::*};
 use tauri_plugin_autostart::ManagerExt;
 
-// Paste your Discord Application ID here. Blank = off.
-const DISCORD_ID:&str="";
-struct App{tray_close:AtomicBool,discord:Mutex<Option<DiscordIpcClient>>}
+struct App{tray_close:AtomicBool,discord:Mutex<Option<(String,DiscordIpcClient)>>}
 
 fn entry()->Result<keyring::Entry,String>{keyring::Entry::new("Mixify","token").map_err(|e|e.to_string())}
 fn call(path:&str,method:&str,token:Option<String>)->Result<Value,String>{
@@ -44,16 +42,17 @@ fn options(app:AppHandle,s:State<App>,tray:bool,autostart:bool,hidden:bool){
     let _=if autostart{a.enable()}else{a.disable()};
 }
 #[tauri::command(async)]
-fn presence(s:State<App>,a:Option<Value>){
-    if DISCORD_ID.is_empty(){return}
+fn presence(s:State<App>,id:String,a:Option<Value>){
+    if id.is_empty()||!id.chars().all(|c|c.is_ascii_digit()){return}
     let mut slot=s.discord.lock().unwrap();
-    if slot.is_none(){
+    if slot.as_ref().map(|x|x.0!=id).unwrap_or(true){
+        if let Some((_,mut old))=slot.take(){let _=old.close();}
         if a.is_none(){return}
-        let mut c=DiscordIpcClient::new(DISCORD_ID);
+        let mut c=DiscordIpcClient::new(&id);
         if c.connect().is_err(){return}
-        *slot=Some(c);
+        *slot=Some((id,c));
     }
-    let c=slot.as_mut().unwrap();
+    let c=&mut slot.as_mut().unwrap().1;
     let ok=match &a{
         None=>c.clear_activity(),
         Some(v)=>{

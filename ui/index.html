@@ -23,13 +23,29 @@ iframe{width:100%;height:120px;border:0;display:block}
 dialog{background:var(--wood);color:var(--cream);border:1px solid var(--amber);border-radius:14px;max-width:460px}
 #token{width:100%;margin-bottom:10px}
 select{font:inherit;background:var(--walnut);color:var(--cream)}
+.link{background:none;border:0;padding:0;color:var(--dim);text-decoration:underline}.pre{white-space:pre-wrap}
+#profile img{width:120px;border-radius:50%}#info{width:560px}#lcd{display:none}
+[data-theme=deck]{--walnut:#07080a;--wood:#14171c;--amber:#4db8ff;--cream:#e8f4ff;--dim:#7f9bb5;--ember:#ff8a1f;
+  background:radial-gradient(ellipse at 50% -10%,#1b2a3d,#07080a 60%)}
+[data-theme=deck] h1,[data-theme=deck] h2{font-family:Figtree,sans-serif;font-weight:600;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 14px #4db8ffaa}
+[data-theme=deck] button,[data-theme=deck] input{border-color:#3a414c;border-radius:6px;box-shadow:inset 0 1px #ffffff22}
+[data-theme=deck] button:hover,[data-theme=deck] #dial button.on{box-shadow:0 0 12px var(--ember);border-color:var(--ember)}
+[data-theme=deck] #dial,[data-theme=deck] footer{background-color:#0b0d10;border-color:#3a414c}
+[data-theme=deck] article img{box-shadow:0 0 0 1px #3a414c,0 0 18px #4db8ff33}
+[data-theme=deck] #lcd{display:flex;gap:16px;align-items:center;margin-bottom:8px;padding:8px 14px;border:2px solid #3a414c;border-radius:8px;
+  font:13px Consolas,monospace;color:#9fdcff;text-shadow:0 0 8px #4db8ff;background:repeating-linear-gradient(#0000 0 2px,#0006 2px 3px),#031426;box-shadow:0 0 22px #4db8ff44}
+#lcd div{flex:1;min-width:0}#lcd b,#lcd span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lcd p{margin:0;text-align:right}#t{font-size:26px}
+progress{width:100%;height:6px;accent-color:#ff3b30}
+#jog{flex:none;width:52px;height:52px;border-radius:50%;border:4px solid #cfd8e3;background:conic-gradient(#4db8ff 0 40deg,#111 0);box-shadow:0 0 14px #4db8ff}
+.playing #jog{animation:spin 1.8s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion){.playing #jog{animation:none}}
 </style>
 <header><h1>Mixify</h1><form id="search"><input id="q" placeholder="Search shows" required></form><button id="gear">Settings</button><button id="account">Connect account</button></header>
 <nav><button data-p="/popular/hot/">Hot</button><button data-p="/new/">New</button>
 <button data-me="favorites">Favourites</button><button data-me="listen-later">Listen Later</button><button data-me="cloudcasts">My shows</button></nav>
 <div id="dial"></div>
-<main><h2 id="heading"></h2><p id="status" role="status"></p><div id="list"></div><div id="more" style="height:1px"></div></main>
-<footer><iframe id="player" title="Mixcloud player" allow="autoplay; encrypted-media" hidden></iframe><span id="idle">Pick a show to start listening.</span></footer>
+<main><h2 id="heading"></h2><p id="status" role="status"></p><div id="profile"></div><div id="list"></div><div id="more" style="height:1px"></div></main>
+<footer><div id="lcd"><i id="jog"></i><div><b id="now">NO DISC</b><span id="dj">Pick a show</span><progress id="bar" max="1" value="0"></progress></div><p><b id="t">0:00</b><span id="r">-0:00</span></p></div><iframe id="player" title="Mixcloud player" allow="autoplay; encrypted-media" hidden></iframe><span id="idle">Pick a show to start listening.</span></footer>
 <dialog id="setup"><h2>Connect your Mixcloud</h2>
 <ol><li>Open <a href="https://www.mixcloud.com/developers/" id="dev" style="color:var(--amber)">Mixcloud's developer page</a> and log in.</li>
 <li>Under “Personal access tokens”, choose “Create a token”.</li>
@@ -37,7 +53,8 @@ select{font:inherit;background:var(--walnut);color:var(--cream)}
 <li>Copy the token (it’s shown only once) and paste it below.</li></ol>
 <input id="token" type="password" placeholder="Paste your token"><p id="err" role="alert"></p>
 <button id="save">Connect</button> <button id="close">Not now</button></dialog>
-<dialog id="settings"><h2>Settings</h2>
+<dialog id="settings"><h2>Settings</h2><p><label>Theme <select data-s="theme"><option value="radio">Late-night radio</option><option value="deck">DJ deck</option></select></label></p>
+<p><label>Discord Application ID <input data-s="discordId" inputmode="numeric"></label><br><small>Create an app at discord.com/developers/applications. Its name is what Discord shows.</small></p>
 <p><label><input type="checkbox" data-s="discord"> Show what I’m listening to on Discord</label></p>
 <p><label><input type="checkbox" data-s="button"> Add a “Listen on Mixcloud” button to Discord</label></p>
 <p><label><input type="checkbox" data-s="tray"> Keep playing in the tray when I close the window</label></p>
@@ -46,4 +63,5 @@ select{font:inherit;background:var(--walnut);color:var(--cream)}
 <p><label><input type="checkbox" data-s="autoplay"> Play the next show automatically</label></p>
 <p><label>Open on <select data-s="home"><option value="/popular/hot/">Hot</option><option value="/new/">New</option><option value="/popular/">Popular</option></select></label></p>
 <form method="dialog"><button>Done</button></form></dialog>
+<dialog id="info"><div id="body"></div><form method="dialog"><button>Close</button></form></dialog>
 <script src="https://widget.mixcloud.com/media/js/widgetApi.js"></script><script src="app.js"></script>

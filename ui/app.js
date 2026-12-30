@@ -1,9 +1,9 @@
 const call=window.__TAURI__.core.invoke;
 const mix={api:(path,method)=>call('api',{path,method}),connect:token=>call('connect',{token}),hasToken:()=>call('has_token'),
-  logout:()=>call('logout'),presence:a=>call('presence',{a}),onToggle:f=>window.__TAURI__.event.listen('toggle',f)};
-let cfg={discord:true,button:true,tray:true,autostart:false,hidden:false,autoplay:true,home:'/popular/hot/'};
+  logout:()=>call('logout'),presence:a=>call('presence',{id:cfg.discordId.trim(),a}),onToggle:f=>window.__TAURI__.event.listen('toggle',f)};
+let cfg={theme:'radio',discordId:'',discord:true,button:true,tray:true,autostart:false,hidden:false,autoplay:true,home:'/popular/hot/'};
 try{Object.assign(cfg,JSON.parse(localStorage.cfg))}catch{}
-const apply=()=>call('options',{tray:cfg.tray,autostart:cfg.autostart,hidden:cfg.hidden});
+const apply=()=>(document.body.dataset.theme=cfg.theme)&&call('options',{tray:cfg.tray,autostart:cfg.autostart,hidden:cfg.hidden});
 const $=s=>document.querySelector(s);
 let me=null,widget=null,shows=[],queue=[],index=0,starting=false;
 
@@ -12,15 +12,17 @@ function el(tag,text,onclick){const e=document.createElement(tag);if(text)e.text
 let feed={},seen=new Set();
 function load(path,heading){
   feed={path,offset:0,busy:false,done:false};shows=[];seen=new Set();
-  $('#heading').textContent=heading;$('#list').replaceChildren();$('main').scrollTop=0;more();
+  $('#heading').textContent=heading;$('#list').replaceChildren();$('#profile').replaceChildren();$('main').scrollTop=0;more();
 }
 async function more(){
   const f=feed;if(f.busy||f.done)return;
   f.busy=true;$('#status').textContent='Tuning in…';
   try{
-    const r=await mix.api(f.path+(f.path.includes('?')?'&':'?')+'limit=40&offset='+f.offset);
+    const plain=f.path==='/new/'||f.path.startsWith('/popular/');
+    let r=await mix.api(f.next||(plain?f.path:f.path+(f.path.includes('?')?'&':'?')+'limit=40&offset=0'));
+    if(plain&&!f.next&&!r.data.length){r=await mix.api('/search/?type=cloudcast&q=mix&limit=40&offset=0');$('#heading').textContent='Mixcloud sent an empty list, so here are some mixes'}
     if(f!==feed)return;
-    f.offset+=40;f.done=!r.data.length||!r.paging?.next;
+    f.next=r.paging?.next?.replace('https://api.mixcloud.com','');f.done=!r.data.length||!f.next;
     const list=shows;
     for(const s of r.data){
       if(!s.user||!s.pictures||seen.has(s.key))continue;
@@ -28,7 +30,7 @@ async function more(){
       const card=el('article'),img=el('img',null,()=>{queue=list;play(i)});
       img.src=s.pictures.large;img.alt='Play '+s.name;img.tabIndex=0;
       img.onkeydown=e=>{if(e.key==='Enter')img.click()};
-      card.append(img,el('p',s.name),el('small',s.user.name),el('br'),
+      card.append(img,el('p',s.name),link(s.user.name,()=>profile(s.user.username)),el('br'),el('button','Info',()=>info(s)),' ',
         action('Favourite','favorite',s),' ',action('Listen later','listen-later',s));
       $('#list').append(card);
     }
@@ -61,7 +63,11 @@ async function play(i){
   frame.src='https://www.mixcloud.com/widget/iframe/?hide_cover=1&feed='+encodeURIComponent(key);
   const w=Mixcloud.PlayerWidget(frame);
   await w.ready;widget=w;starting=false;
-  w.events.play.on(presence);
+  w.events.play.on(()=>{document.body.classList.add('playing');presence()});
+  w.events.pause.on(()=>document.body.classList.remove('playing'));
+  w.events.ended.on(()=>document.body.classList.remove('playing'));
+  w.events.progress.on((p,d)=>{const s=queue[index];$('#t').textContent=clock(p);$('#r').textContent='-'+clock(d-p);
+    $('#now').textContent=s.name;$('#dj').textContent=s.user.name;$('#bar').value=d?p/d:0});
   w.events.pause.on(()=>mix.presence(null));
   w.events.ended.on(()=>{mix.presence(null);if(cfg.autoplay&&index+1<queue.length)play(index+1)});
   w.play();
@@ -95,3 +101,29 @@ document.querySelectorAll('[data-s]').forEach(i=>{
   const k=i.dataset.s,p=i.type==='checkbox'?'checked':'value';i[p]=cfg[k];
   i.onchange=()=>{cfg[k]=i[p];localStorage.cfg=JSON.stringify(cfg);apply();
     if(k==='discord'&&!cfg.discord)mix.presence(null)}});
+
+function link(text,fn){const b=el('button',text,fn);b.className='link';return b}
+function clock(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+async function info(s){
+  const box=$('#body');box.replaceChildren(el('h2',s.name),link(s.user.name,()=>{$('#info').close();profile(s.user.username)}));
+  $('#info').showModal();const wait=el('p','Loading…');box.append(wait);
+  const [d,c]=await Promise.allSettled([mix.api(s.key),mix.api(s.key+'comments/')]);
+  if(!wait.isConnected)return;wait.remove();
+  const add=(title,lines,empty)=>{box.append(el('h3',title));for(const t of lines.length?lines:[empty]){const p=el('p',t);p.className='pre';box.append(p)}};
+  const show=d.value||{};
+  add('Description',show.description?[show.description]:[],'No description.');
+  add('Tracklist',(show.sections||[]).map(x=>x.track?`${x.track.artist?.name||''} – ${x.track.name}`:x.chapter).filter(Boolean),'Mixcloud didn’t share a tracklist for this show.');
+  add('Comments',(c.value?.data||[]).map(x=>`${x.user?.name||'Someone'}: ${x.comment}`),c.status==='rejected'?'Comments couldn’t be loaded.':'No comments yet.');
+}
+async function profile(name){
+  load(`/${name}/cloudcasts/`,name);const f=feed;
+  try{
+    const u=await mix.api(`/${name}/`);if(f!==feed)return;
+    $('#heading').textContent=u.name;
+    const img=el('img');img.src=u.pictures.large;img.alt='';
+    const follow=el('button','Follow',async()=>{if(!me)return $('#setup').showModal();
+      try{await mix.api(u.key+'follow/','POST');follow.textContent='Following'}catch(e){$('#status').textContent=String(e)}});
+    const bio=el('p',u.biog);bio.className='pre';
+    $('#profile').replaceChildren(img,el('p',`${u.follower_count??0} followers · ${u.cloudcast_count??0} shows`),follow,bio);
+  }catch(e){$('#status').textContent=String(e)}
+}
