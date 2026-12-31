@@ -69,6 +69,7 @@ const ICONS={info:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5M12 7.5v.5',
   later:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',next:'M5 5l9 7-9 7zM18 5v14',
   follow:'M10 11a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-6 7-6s7 2 7 6M19 7v6M16 10h6',
   link:'M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1',
+  history:'M4 12a8 8 0 108-8 8 8 0 00-6 3M5 3v5h5M12 8v4l3 2',
   queue:'M4 6h12M4 12h12M4 18h7M18 15v6M15 18h6',remove:'M6 6l12 12M18 6L6 18'};
 function icon(name,label,fn){
   const b=el('button',null,fn);b.className='ico';b.title=label;b.setAttribute('aria-label',label);
@@ -256,3 +257,5 @@ showSong('');
 
 // Reload the last mix, paused
 try{queue=[JSON.parse(localStorage.last)];play(0,true)}catch{}
+
+$('#lcd').append(icon('history','Song history',()=>load('songs','Song history')));
