@@ -48,8 +48,8 @@ pub fn identify(app:tauri::AppHandle)->Result<Option<String>,String>{
     let body=json!({"geolocation":{"altitude":300,"latitude":45,"longitude":2},
         "signature":{"samplems":ms,"timestamp":now,"uri":sig.encode_to_uri().map_err(|e|e.to_string())?},
         "timestamp":now,"timezone":"Europe/Paris"});
-    let url=format!("https://amp.shazam.com/discovery/v5/en/US/android/-/tag/{:08X}-0000-4000-8000-{now:012X}/{now:08x}-0000-4000-8000-{:012x}?sync=true&webv3=true&sampling=true&connected=&shazamapiversion=v3&sharehub=true&video=v3",std::process::id(),now^0x5a5a5a);
+    let url=format!("https://amp.shazam.com/discovery/v5/en/US/android/-/tag/{:08X}-0000-4000-8000-{now:012X}/{:08x}-0000-4000-8000-{:012x}?sync=true&webv3=true&sampling=true&connected=&shazamapiversion=v3&sharehub=true&video=v3",std::process::id(),now as u32,now^0x5a5a5a);
     let v:Value=ureq::post(&url).set("User-Agent","Dalvik/2.1.0 (Linux; U; Android 10)").set("Content-Language","en_US")
-        .send_json(body).map_err(|e|e.to_string())?.into_json().map_err(|e|e.to_string())?;
+        .send_json(body).map_err(|e|match e{ureq::Error::Status(c,_)=>format!("Shazam error {c}"),e=>e.to_string()})?.into_json().map_err(|e|e.to_string())?;
     Ok(v["track"]["title"].as_str().map(|t|format!("{} – {t}",v["track"]["subtitle"].as_str().unwrap_or("Unknown"))))
 }
