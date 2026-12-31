@@ -90,7 +90,8 @@ async function presence(){
   const start=Date.now()-pos*1000;
   if(cfg.discord)mix.presence({song,button:cfg.button,title:s.name,dj:s.user.name,url:s.url,art:s.pictures.large,start:Math.round(start),end:Math.round(start+dur*1000)});
 }
-async function play(i){
+async function play(i,hold){
+  if(!hold)resumeAt=0;
   if(starting)return;
   index=i;const key=queue[i].key;
   playerButtons(queue[i]);showSong('');
@@ -104,14 +105,17 @@ async function play(i){
   await w.ready;widget=w;starting=false;
   let last=-1,at=[0,0];
   const tip=on=>{const s=queue[index];call('np',{v:{on,title:s.name,dj:s.user.name,pos:at[0],dur:at[1]}})};
-  w.events.play.on(()=>{playing=true;listenFor(15);presence();tip(true)});
+  w.events.play.on(()=>{
+    if(resumeAt){const to=resumeAt;resumeAt=0;w.seek(to).then(ok=>{if(ok===false)toast('This show can’t be resumed partway')})}
+    playing=true;listenFor(15);presence();tip(true)});
   w.events.pause.on(()=>playing=false);
-  w.events.ended.on(()=>playing=false);
+  w.events.ended.on(()=>{playing=false;localStorage.removeItem('last')});
   w.events.pause.on(()=>tip(false));w.events.ended.on(()=>tip(false));
-  w.events.progress.on((p,d)=>{at=[p,d];if(Math.floor(p)!==last){last=Math.floor(p);tip(true)}});
+  w.events.progress.on((p,d)=>{
+    if(!resumeAt&&Math.floor(p)%5===0)localStorage.last=JSON.stringify({show:queue[index],pos:Math.floor(p)});at=[p,d];if(Math.floor(p)!==last){last=Math.floor(p);tip(true)}});
   w.events.pause.on(()=>mix.presence(null));
   w.events.ended.on(()=>{mix.presence(null);if(cfg.autoplay||upNext.length)next()});
-  w.play();
+  if(!hold)w.play();
 }
 mix.onToggle(()=>widget&&widget.togglePlay());
 
@@ -237,3 +241,6 @@ function listenFor(seconds){
 }
 $('#idnow').onclick=()=>runId(true);
 showSong('');
+
+var resumeAt=0;
+try{const last=JSON.parse(localStorage.last);queue=[last.show];resumeAt=last.pos;play(0,true)}catch{}
