@@ -1,7 +1,7 @@
 const call=window.__TAURI__.core.invoke;
 const mix={api:(path,method)=>call('api',{path,method}),connect:token=>call('connect',{token}),hasToken:()=>call('has_token'),
   logout:()=>call('logout'),presence:a=>call('presence',{id:cfg.discordId.trim(),a}),onToggle:f=>window.__TAURI__.event.listen('toggle',f)};
-let cfg={songid:false,discordId:'',discord:true,button:true,tray:true,autostart:false,hidden:false,autoplay:true};
+let cfg={songid:false,continuous:false,discordId:'',discord:true,button:true,tray:true,autostart:false,hidden:false,autoplay:true};
 try{Object.assign(cfg,JSON.parse(localStorage.cfg))}catch{}
 const apply=()=>call('options',{tray:cfg.tray,autostart:cfg.autostart,hidden:cfg.hidden});
 const $=s=>document.querySelector(s);
@@ -156,7 +156,7 @@ $('#gear').onclick=()=>$('#settings').showModal();
 document.querySelectorAll('[data-s]').forEach(i=>{
   const k=i.dataset.s,p=i.type==='checkbox'?'checked':'value';i[p]=cfg[k];
   i.onchange=()=>{cfg[k]=i[p];localStorage.cfg=JSON.stringify(cfg);apply();
-    if(k==='songid'){showSong('');listenFor(10)}
+    if(k==='songid'||k==='continuous'){showSong('');listenFor(10)}
     if(k==='discord'&&!cfg.discord)mix.presence(null)}});
 
 function link(text,fn){const b=el('button',text,fn);b.className='link';return b}
@@ -218,18 +218,22 @@ var song='',playing=false,idTimer,idBusy=false;
 function showSong(name,note){
   song=name;const s=queue[index];$('#lcd').hidden=!cfg.songid;
   $('#lmix').textContent=s?s.name:'NO DISC';
-  $('#lsong').textContent=name||note||(s?'Listening…':'Pick a show');
+  $('#lsong').textContent=name||note||(s?(cfg.continuous?'Listening…':'Press ID to identify'):'Pick a show');
+}
+async function runId(manual){
+  if(!playing||idBusy){if(manual&&!playing)showSong(song,'Play a show first');return listenFor(10)}
+  clearTimeout(idTimer);idBusy=true;$('#idnow').disabled=true;$('#idnow').textContent='…';
+  if(manual)showSong('','Listening…');
+  const key=queue[index].key;let wait=20;
+  try{const found=await call('identify');
+    if(cfg.songid&&queue[index].key===key){
+      if(found){if(found!==song){showSong(found);presence()}}else if(manual||!song)showSong('','No match yet')}
+  }catch(e){const limited=String(e).includes('429');if(limited)wait=300;
+    showSong(song,limited?'Shazam is rate-limiting. Pausing for 5 minutes.':String(e))}
+  idBusy=false;$('#idnow').disabled=false;$('#idnow').textContent='ID';listenFor(wait);
 }
 function listenFor(seconds){
-  clearTimeout(idTimer);if(!cfg.songid)return;
-  idTimer=setTimeout(async()=>{
-    if(!playing||idBusy)return listenFor(10);
-    idBusy=true;const key=queue[index].key;
-    try{const found=await call('identify');
-      if(cfg.songid&&playing&&queue[index].key===key){
-        if(found&&found!==song){showSong(found);presence()}else if(!found&&!song)showSong('','No match yet')}
-    }catch(e){showSong('',String(e))}
-    idBusy=false;listenFor(45);
-  },seconds*1000);
+  clearTimeout(idTimer);if(cfg.songid&&cfg.continuous)idTimer=setTimeout(()=>runId(false),seconds*1000);
 }
+$('#idnow').onclick=()=>runId(true);
 showSong('');
