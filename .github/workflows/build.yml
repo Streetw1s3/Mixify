@@ -17,12 +17,11 @@ jobs:
       - run: npm install
       - shell: bash
         run: |
-          N=67
+          N=$((40 + GITHUB_RUN_NUMBER))
           V="$((N / 100)).$((N / 10 % 10)).$((N % 10))"
           echo "V=$V" >> "$GITHUB_ENV"
           echo "{\"version\":\"$V\"}" > version.json
-      - run: GITHUB_RUN_NUMBER=27 npm run dist -- --config version.json
-        shell: bash
+      - run: npm run dist -- --config version.json
       - shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
