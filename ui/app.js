@@ -18,6 +18,17 @@ function load(path,heading){
 }
 async function more(){
   const f=feed;if(f.busy||f.done)return;
+  if(f.path==='songs'){
+    f.done=true;const items=read('songs');
+    $('#status').textContent=items.length?'':'No songs identified yet.';
+    $('#list').replaceChildren(...items.map(x=>{
+      const row=el('article');row.className='row';
+      row.append(el('b',x.song),el('br'),el('small','Heard on '),link(x.show.name,()=>{queue=[x.show];play(0)}),
+        el('small',' by '),link(x.show.user.name,()=>profile(x.show.user.username)),el('small',' · '+new Date(x.at).toLocaleString()));
+      return row;
+    }));
+    return;
+  }
   f.busy=true;$('#status').textContent='Loading…';
   try{
     let r=f.path==='later'?{data:saved()}:f.path==='queue'?{data:upNext}:f.path==='recent'?{data:read('recent')}:await mix.api(f.next||f.path+(f.path.includes('?')?'&':'?')+'limit=40&offset=0');
@@ -91,7 +102,7 @@ async function presence(){
   if(cfg.discord)mix.presence({song,button:cfg.button,title:s.name,dj:s.user.name,url:s.url,art:s.pictures.large,start:Math.round(start),end:Math.round(start+dur*1000)});
 }
 async function play(i,hold){
-  if(!hold)resumeAt=0;
+  localStorage.last=JSON.stringify(queue[i]);
   if(starting)return;
   index=i;const key=queue[i].key;
   playerButtons(queue[i]);showSong('');
@@ -104,15 +115,12 @@ async function play(i,hold){
   const w=Mixcloud.PlayerWidget(frame);
   await w.ready;widget=w;starting=false;
   let last=-1,at=[0,0];
-  const tip=on=>{const s=queue[index];call('np',{v:{on,title:s.name,dj:s.user.name,pos:at[0],dur:at[1]}})};
-  w.events.play.on(()=>{
-    if(resumeAt){const to=resumeAt;resumeAt=0;w.seek(to).then(ok=>{if(ok===false)toast('This show can’t be resumed partway')})}
-    playing=true;listenFor(15);presence();tip(true)});
+  const tip=on=>{const s=queue[index];call('np',{v:{on,title:s.name,dj:s.user.name,song,pos:at[0],dur:at[1]}})};
+  w.events.play.on(()=>{playing=true;listenFor(15);presence();tip(true)});
   w.events.pause.on(()=>playing=false);
-  w.events.ended.on(()=>{playing=false;localStorage.removeItem('last')});
+  w.events.ended.on(()=>playing=false);
   w.events.pause.on(()=>tip(false));w.events.ended.on(()=>tip(false));
-  w.events.progress.on((p,d)=>{
-    if(!resumeAt&&Math.floor(p)%5===0)localStorage.last=JSON.stringify({show:queue[index],pos:Math.floor(p)});at=[p,d];if(Math.floor(p)!==last){last=Math.floor(p);tip(true)}});
+  w.events.progress.on((p,d)=>{at=[p,d];if(Math.floor(p)!==last){last=Math.floor(p);tip(playing)}});
   w.events.pause.on(()=>mix.presence(null));
   w.events.ended.on(()=>{mix.presence(null);if(cfg.autoplay||upNext.length)next()});
   if(!hold)w.play();
@@ -220,7 +228,11 @@ function playerButtons(s){
 
 var song='',playing=false,idTimer,idBusy=false;
 function showSong(name,note){
-  song=name;const s=queue[index];$('#lcd').hidden=!cfg.songid;
+  song=name;const s=queue[index];
+  if(name&&s){
+    const show={key:s.key,name:s.name,url:s.url,user:s.user,pictures:s.pictures};
+    localStorage.songs=JSON.stringify([{song:name,show,at:Date.now()},...read('songs').filter(x=>x.song!==name||x.show.key!==s.key)].slice(0,500));
+  }$('#lcd').hidden=!cfg.songid;
   $('#lmix').textContent=s?s.name:'NO DISC';
   $('#lsong').textContent=name||note||(s?(cfg.continuous?'Listening…':'Press ID to identify'):'Pick a show');
 }
@@ -242,5 +254,5 @@ function listenFor(seconds){
 $('#idnow').onclick=()=>runId(true);
 showSong('');
 
-var resumeAt=0;
-try{const last=JSON.parse(localStorage.last);queue=[last.show];resumeAt=last.pos;play(0,true)}catch{}
+// Reload the last mix, paused
+try{queue=[JSON.parse(localStorage.last)];play(0,true)}catch{}

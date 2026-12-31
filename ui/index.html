@@ -51,10 +51,11 @@ footer{display:flex;gap:12px;align-items:center}#crop{flex:1;min-width:0;overflo
 #lcd{width:min(380px,100%);padding:6px 12px;border:2px solid #3a414c;border-radius:6px;font:12px Consolas,monospace;color:#9fdcff;text-shadow:0 0 8px #4db8ff;box-shadow:0 0 16px #4db8ff44;background:repeating-linear-gradient(#0000 0 2px,#0006 2px 3px),#031426}
 #lcd{display:flex;gap:10px;align-items:center}#lcd div{flex:1;min-width:0}#idnow{padding:4px 10px}
 #lcd[hidden]{display:none}#lcd b,#lcd span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lsong{color:var(--ember);text-shadow:0 0 8px var(--ember)}
+#list .row{grid-column:1/-1;padding:10px 14px;border:1px solid #1d4b73;border-radius:6px;background:#031426}.row .link{font-size:13px}
 </style>
 <header><h1>Mixify</h1><div id="lcd" hidden><div><b id="lmix">NO DISC</b><span id="lsong">Pick a show</span></div><button id="idnow" type="button" title="Identify the current song">ID</button></div><form id="search"><input id="q" placeholder="Search shows" required></form><button id="gear">Settings</button><button id="account">Connect account</button></header>
 <nav><button data-p="/search/?type=cloudcast&q=mix">Home</button>
-<button id="genres">Genres</button><button data-p="queue">Queue</button><button data-p="recent">Recently played</button><button data-me="favorites">Favourites</button><button data-me="listen-later">Listen Later</button><button data-me="following">Following</button><button data-me="cloudcasts">My Mixes</button></nav>
+<button id="genres">Genres</button><button data-p="queue">Queue</button><button data-p="recent">Recently played</button><button data-p="songs">Song history</button><button data-me="favorites">Favourites</button><button data-me="listen-later">Listen Later</button><button data-me="following">Following</button><button data-me="cloudcasts">My Mixes</button></nav>
 <div id="dial" hidden></div>
 <main><h2 id="heading"></h2><p id="status" role="status"></p><div id="profile"></div><div id="list"></div><div id="more" style="height:1px"></div></main>
 <div id="toast" role="status" hidden></div><footer><div id="crop"><iframe scrolling="no" id="player" title="Mixcloud player" allow="autoplay; encrypted-media" hidden></iframe></div><div id="np"></div><span id="idle">Pick a show to start listening.</span></footer>
