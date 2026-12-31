@@ -181,6 +181,7 @@ async function info(s){
   if(!wait.isConnected)return;wait.remove();
   const add=(title,lines,empty)=>{box.append(el('h3',title));for(const t of lines.length?lines:[empty]){const p=el('p',t);p.className='pre';box.append(p)}};
   const show=d.value||{};
+  if(show.created_time){const up=el('small','Uploaded '+new Date(show.created_time).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'}));up.style.display='block';box.append(up)}
   add('Description',show.description?[show.description]:[],'No description.');
   add('Tracklist',(show.sections||[]).map(x=>x.track?`${x.track.artist?.name||''} – ${x.track.name}`:x.chapter).filter(Boolean),'Mixcloud didn’t share a tracklist for this show.');
   add('Comments',(c.value?.data||[]).map(x=>`${x.user?.name||'Someone'}: ${x.comment}`),c.status==='rejected'?'Comments couldn’t be loaded.':'No comments yet.');
@@ -195,7 +196,7 @@ async function profile(name){
       try{await mix.api(u.key+'follow/','POST');follow.textContent='Following'}catch(e){$('#status').textContent=String(e)}});
     const bio=el('p',u.biog);bio.className='pre';
     if(u.following)follow.textContent='Following';
-    $('#profile').replaceChildren(img,el('p',`${u.follower_count??0} followers · ${u.cloudcast_count??0} shows`),follow,bio);
+    $('#profile').replaceChildren(img,el('p',`${u.follower_count??0} followers · ${u.cloudcast_count??0} uploads`),follow,bio);
   }catch(e){$('#status').textContent=String(e)}
 }
 call('version').then(v=>$('#ver').textContent=v);
@@ -235,7 +236,7 @@ function showSong(name,note){
     localStorage.songs=JSON.stringify([{song:name,show,at:Date.now()},...read('songs').filter(x=>x.song!==name||x.show.key!==s.key)].slice(0,500));
   }$('#lcd').hidden=!cfg.songid;
   $('#lmix').textContent=s?s.name:'NO DISC';
-  $('#lsong').textContent=name||note||(s?(cfg.continuous?'Listening…':'Press ID to identify'):'Pick a show');
+  roll($('#lsong'),name||note||(s?(cfg.continuous?'Listening…':'Press ID to identify'):'Pick a show'));
 }
 async function runId(manual){
   if(!playing||idBusy){if(manual&&!playing)showSong(song,'Play a show first');return listenFor(10)}
@@ -259,3 +260,10 @@ showSong('');
 try{queue=[JSON.parse(localStorage.last)];play(0,true)}catch{}
 
 $('#lcd').append(icon('history','Song history',()=>load('songs','Song history')));
+
+function roll(box,text){
+  if(box.dataset.text!==text){box.dataset.text=text;const i=document.createElement('i');i.textContent=text;box.replaceChildren(i)}
+  const i=box.firstChild,over=i.scrollWidth-box.clientWidth;
+  if(over>0){box.style.setProperty('--over',-over+'px');box.style.setProperty('--time',4+over/25+'s')}
+  i.classList.toggle('roll',over>0);
+}
