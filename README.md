@@ -2,7 +2,8 @@
 Unofficial Mixcloud desktop app. Not affiliated with Mixcloud.
 
 This started as wanting something to be able to show what mix I'm listening to on Discord, and turned into an (almost) fully featured application where you can browse and listen to shows and mixes all contained in an app without having to open a web browser. 
-Also added extras like song recognition, which can be enabled or disabled in Settings - Which is very useful for mixes that don't have a track list, and the current song will also be displayed on Discord. (This is experimental, if the mix is sped up sometimes it may detect the song incorrectly) 
+
+Also added extras like song recognition using Shazam, which can be enabled or disabled in Settings - Very useful for mixes that don't have a track list, and the current song will also be displayed on Discord. (This is experimental, if the mix is sped up sometimes it may detect the song incorrectly) 
 
 There are two versions - mixify.exe is the portable version, and the other is an installer. But the portable version is recommended.
 
