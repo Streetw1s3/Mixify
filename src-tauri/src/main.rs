@@ -1,4 +1,6 @@
 #![windows_subsystem="windows"]
+mod songrec;
+mod identify;
 use discord_rich_presence::{activity::*,DiscordIpc,DiscordIpcClient};
 use serde_json::Value;
 use std::io::Read;
@@ -93,8 +95,11 @@ fn presence(s:State<App>,id:String,a:Option<Value>){
         Some(v)=>{
             let get=|k:&str|v[k].as_str().unwrap_or("").chars().take(128).collect::<String>();
             let (title,dj,art,url)=(get("title"),format!("by {}",get("dj")),get("art"),get("url"));
+            let song=get("song");
+            let mut assets=Assets::new().large_image(&art);
+            if !song.is_empty(){assets=assets.large_text(&song);}
             let mut x=Activity::new().activity_type(ActivityType::Listening).details(&title).state(&dj)
-                .assets(Assets::new().large_image(&art))
+                .assets(assets)
                 .timestamps(Timestamps::new().start(v["start"].as_i64().unwrap_or(0)).end(v["end"].as_i64().unwrap_or(0)));
             if v["button"].as_bool()==Some(true){x=x.buttons(vec![Button::new("Listen on Mixcloud",&url)])}
             c.set_activity(x)
@@ -109,7 +114,7 @@ fn main(){
     .plugin(tauri_plugin_single_instance::init(|a,_,_|show(a)))
     .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent,None))
     .manage(App{tray_close:AtomicBool::new(true),discord:Mutex::new(None)})
-    .invoke_handler(tauri::generate_handler![api,connect,has_token,logout,open_setup,options,presence,version,check,update,np])
+    .invoke_handler(tauri::generate_handler![api,connect,has_token,logout,open_setup,options,presence,version,check,update,np,identify::identify])
     .setup(|app|{
         if let Ok(e)=std::env::current_exe(){let _=std::fs::remove_file(e.with_extension("old"));}
         if !app.path().app_config_dir().map(|d|d.join("start-hidden").exists()).unwrap_or(false){show(app.handle())}
